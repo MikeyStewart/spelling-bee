@@ -34,6 +34,7 @@
   let scene = null; // { el, sign, panel, bulbs[], mode, sweepStart, flashStart, ...dom refs }
   let timer = freshTimer();
   let busy = false;
+  let titleRevealed = false; // the title sign stays dark until the host clicks
   let pendingGoto = null;   // latest slide request that arrived mid-transition
   let pendingTimer = [];    // clock actions that arrived mid-transition
   const measure = document.createElement("canvas");
@@ -133,6 +134,7 @@
       hint = floor.querySelector(".hint");
     }
 
+    if (slide.type === "title" && !titleRevealed) floor.style.opacity = "0";
     el.append(sign, floor);
     const s = { el, sign, panel, bulbsEl: bulbs, bulbs: [], tiles, lines, slide, clock, hint, mode: "off", sweepStart: 0, flashStart: 0, last: [],
       live, target: slide.text, guess: "", verdict: null, line: panel.querySelector(".line") };
@@ -427,6 +429,32 @@
 
   function powerOn(s, reduced) {
     if (scene !== s) return;
+    if (s.slide.type === "title" && !titleRevealed) {
+      s.waitingReveal = true;
+      s.reduced = reduced;
+      releaseBusy();
+      return;
+    }
+    ignite(s, reduced);
+    releaseBusy();
+  }
+
+  function revealTitle() {
+    if (titleRevealed) return;
+    titleRevealed = true;
+    const s = scene;
+    if (s && s.slide.type === "title") {
+      const floor = s.el.querySelector(".floor");
+      if (floor) {
+        floor.style.opacity = "";
+        if (!reduceMotion.matches) floor.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 900, fill: "backwards" });
+      }
+      if (s.waitingReveal) { s.waitingReveal = false; ignite(s, s.reduced); }
+    }
+    post({ type: "revealed" });
+  }
+
+  function ignite(s, reduced) {
     s.sign.classList.remove("off");
     const settled = s.verdict === "right" ? "lit" : s.verdict === "wrong" ? "out" : null;
     s.mode = settled || (reduced ? "chase" : "sweep");
@@ -450,6 +478,9 @@
         t.style.opacity = "";
       });
     }
+  }
+
+  function releaseBusy() {
     busy = false;
     if (pendingGoto) {
       const { next, dir, force } = pendingGoto;
@@ -600,13 +631,17 @@
           lastConfig = json;
           applyConfig(m.config);
           wordStates = {};
+          if (m.titleRevealed) titleRevealed = true;
           if (!first || (m.index ?? 0) !== index) { show(m.index ?? index, 1, true); return; }
           if (scene) show(index, 1, true);
+          if (m.titleRevealed) revealTitle();
         } else if ((m.index ?? index) !== index) {
           show(m.index, m.index > index ? 1 : -1);
         }
       } else if (m.type === "goto") {
         show(m.index, m.dir || (m.index >= index ? 1 : -1));
+      } else if (m.type === "reveal") {
+        revealTitle();
       } else if (m.type === "wordstates") {
         wordStates = m.map || {};
         applyWordState(false);
@@ -625,7 +660,14 @@
   }
 
   // ── Input ───────────────────────────────────────────────
-  const go = (d) => { ctx(); show(index + d, d); };
+  const go = (d) => {
+    ctx();
+    if (d > 0 && index === 0 && !titleRevealed) { revealTitle(); return; }
+    show(index + d, d);
+  };
+  stage.addEventListener("click", () => {
+    if (!FOLLOW && index === 0 && !titleRevealed) { ctx(); revealTitle(); }
+  });
 
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;

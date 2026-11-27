@@ -274,6 +274,8 @@ input:invalid:not(:placeholder-shown) { border-color: var(--pink); }
 .fine { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-3); }
 .fine b { color: var(--text-2); }
 .fine code { font-size: 13px; color: var(--text-2); }
+
+.words-tools { display: flex; justify-content: flex-start; margin-top: -4px; }
 #missingNotes:empty { display: none; }
 #missingNotes { color: var(--bulb); }
 

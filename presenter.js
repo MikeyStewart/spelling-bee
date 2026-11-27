@@ -59,8 +59,22 @@
   const screenLive = () => performance.now() - lastSeen.screen < 2600;
   const source = () => (screenLive() ? "screen" : "preview");
 
+  // Not saved: every fresh run of the page starts with the title sign dark.
+  let titleRevealed = false;
+  function revealTitle() {
+    if (titleRevealed) return;
+    titleRevealed = true;
+    post({ type: "reveal" });
+    render();
+  }
+  // "Next" on a dark title lights it up first; the following press moves on.
+  function advance() {
+    if (state.index === 0 && !titleRevealed) revealTitle();
+    else goto(state.index + 1);
+  }
+
   function sendConfig() {
-    post({ type: "config", config: state.config, index: state.index });
+    post({ type: "config", config: state.config, index: state.index, titleRevealed });
     post({ type: "wordstates", map: state.results });
   }
 
@@ -173,17 +187,17 @@
   $("submitGuess").addEventListener("click", submitGuess);
   verdictEl.addEventListener("click", (e) => { if (e.target.closest("#retry")) retry(); });
   function timer(action) {
-    if (state.index === 0) { if (action === "toggle") goto(1); return; }
+    if (state.index === 0) { if (action === "toggle") advance(); return; }
     post({ type: "timer", action });
   }
   // One keyboard map for this page and for keys forwarded from the audience screen.
   function handleKey(k) {
-    if (k === "ArrowRight" || k === "PageDown") goto(state.index + 1);
+    if (k === "ArrowRight" || k === "PageDown") advance();
     else if (k === "ArrowLeft" || k === "PageUp") goto(state.index - 1);
     else if (k === " ") timer("toggle");
     else if (k === "Home") goto(0);
     else if (k === "End") goto(slideCount() - 1);
-    else if (k === "Enter") { if (state.index === 0) goto(1); else submitGuess(); }
+    else if (k === "Enter") { if (state.index === 0) advance(); else submitGuess(); }
     else if (k === "Escape") setGuess("");
     else if (k === "Backspace") setGuess(result().guess.slice(0, -1));
     else if (k.length === 1 && /[a-z'\-]/i.test(k)) setGuess(result().guess + k);
@@ -192,7 +206,7 @@
   }
 
   $("prev").addEventListener("click", () => goto(state.index - 1));
-  $("next").addEventListener("click", () => goto(state.index + 1));
+  $("next").addEventListener("click", advance);
   timerToggle.addEventListener("click", () => timer("toggle"));
   timerReset.addEventListener("click", () => timer("reset"));
   strip.addEventListener("click", (e) => {
@@ -223,6 +237,9 @@
     document.title = `Presenter · ${state.config.title}`;
     $("prev").disabled = i === 0;
     $("next").disabled = i === ws.length;
+    const nextLabel = i === 0 && !titleRevealed ? "Reveal" : "Next";
+    $("next").firstChild.textContent = nextLabel + " ";
+    $("next").setAttribute("aria-label", i === 0 && !titleRevealed ? "Reveal the title" : "Next slide");
     timerToggle.disabled = timerReset.disabled = i === 0 || !!result().verdict;
 
     if (i === 0) renderTitle(ws);
@@ -240,7 +257,12 @@
   function renderTitle(ws) {
     const secs = state.config.secondsPerWord;
     notesEl.innerHTML = `
-      <div class="notes-top"><span class="slide-no">Title slide</span></div>
+      <div class="notes-top">
+        <span class="slide-no">Title slide · ${titleRevealed ? "revealed" : "sign is dark"}</span>
+        ${titleRevealed ? "" : `<button type="button" class="btn btn-primary" id="revealBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+          Reveal title</button>`}
+      </div>
       <h2 class="word">${esc(state.config.title)}</h2>
       <div class="script">
         <p class="lead">Welcome to ${esc(state.config.title)}!</p>
@@ -251,8 +273,11 @@
           <li>Once the clock starts you have ${secs} seconds to spell it out loud.</li>
           <li>Once you've said a letter, you can't take it back.</li>
         </ol>
-        <p>${ws.length} words tonight. Press <kbd>&rarr;</kbd> or <b>Next</b> to bring up the first word.</p>
+        <p>${titleRevealed
+          ? `${ws.length} words tonight. Press <kbd>&rarr;</kbd> or <b>Next</b> to bring up the first word.`
+          : `The audience sees a dark sign. Press <kbd>&rarr;</kbd> or <b>Reveal</b> to light it up with the game name.`}</p>
       </div>`;
+    $("revealBtn")?.addEventListener("click", revealTitle);
   }
 
   function renderWord(word, n, total) {
@@ -369,6 +394,17 @@
       : "";
   }
   form.words.addEventListener("input", countWords);
+  $("shuffleWords").addEventListener("click", () => {
+    const ws = form.words.value.split("\n").map((w) => w.trim()).filter(Boolean);
+    for (let i = ws.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ws[i], ws[j]] = [ws[j], ws[i]];
+    }
+    form.words.value = ws.join("\n");
+    form.words.scrollTop = 0;
+    countWords();
+    toast("Shuffled. Press Save to use the new order.");
+  });
   $("openSettings").addEventListener("click", () => { fillSettings(state.config); settings.showModal(); });
 
   form.addEventListener("submit", (e) => {
