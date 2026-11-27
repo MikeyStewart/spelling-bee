@@ -73,6 +73,32 @@
     else goto(state.index + 1);
   }
 
+  // Reset: clear every guess, go back to the title, dark sign. Two clicks to confirm.
+  const resetBtn = $("resetGame");
+  let resetArmed = null;
+  function disarmReset() {
+    clearTimeout(resetArmed);
+    resetArmed = null;
+    resetBtn.classList.remove("confirming");
+    resetBtn.querySelector("span").textContent = "Reset game";
+  }
+  resetBtn.addEventListener("click", () => {
+    if (!resetArmed) {
+      resetBtn.classList.add("confirming");
+      resetBtn.querySelector("span").textContent = "Click again to reset";
+      resetArmed = setTimeout(disarmReset, 4000);
+      return;
+    }
+    disarmReset();
+    state.results = {};
+    state.index = 0;
+    titleRevealed = false;
+    save();
+    post({ type: "reset" });
+    render();
+    toast("Game reset. All guesses cleared, and you're back at the dark title sign.");
+  });
+
   function sendConfig() {
     post({ type: "config", config: state.config, index: state.index, titleRevealed });
     post({ type: "wordstates", map: state.results });

@@ -640,6 +640,10 @@
         }
       } else if (m.type === "goto") {
         show(m.index, m.dir || (m.index >= index ? 1 : -1));
+      } else if (m.type === "reset") {
+        wordStates = {};
+        titleRevealed = false;
+        show(0, -1, true);
       } else if (m.type === "reveal") {
         revealTitle();
       } else if (m.type === "wordstates") {

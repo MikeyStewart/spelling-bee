@@ -313,3 +313,5 @@ input:invalid:not(:placeholder-shown) { border-color: var(--pink); }
   .sheet[open] { animation: none; }
   .strip { scroll-behavior: auto; }
 }
+
+#resetGame.confirming { background: var(--pink-wash); border-color: rgba(255, 79, 109, 0.6); color: var(--pink); }

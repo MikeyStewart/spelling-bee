@@ -44,5 +44,7 @@ Open **https://mikeystewart.github.io/spelling-bee/presenter.html** on your lapt
    - Wrong: the lights flicker out, the guess turns red and falls away, and the right spelling drops in.
 4. **Space** starts/pauses the clock, **Esc** clears the guess, and **← →** change slides. You can also type into the audience window; the keys are sent to the presenter page.
 
+**Reset game** (click twice to confirm) clears every guess and returns to the dark title sign.
+
 **Game & words** lets you change the title, timer, sound and word list, and **Shuffle order** randomises the words. Changes are saved in that browser only. To make them permanent, use **Copy as config.js** and paste it over `config.js` on GitHub.
 Presenter notes for each word live in `word-notes.js`, and you can also edit them per word on the presenter page.
