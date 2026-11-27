@@ -11,7 +11,7 @@
  *  "Commit changes". The live site updates in about a minute.
  */
 window.SPELLING_BEE = {
-  title: "The Big Spell",
+  title: "Thankspelling Givingbee",
   secondsPerWord: 30,
   sound: true,
   words: [

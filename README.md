@@ -8,7 +8,7 @@ Edit **`config.js`** — it's the only file you need to touch:
 
 ```js
 window.SPELLING_BEE = {
-  title: "The Big Spell",   // game name on the title slide
+  title: "Thankspelling Givingbee",   // game name on the title slide
   secondsPerWord: 30,       // countdown length
   sound: true,              // ticks in the last 5s + buzzer at zero
   words: ["rhythm", "liaison", "pharaoh"],  // one slide per word
