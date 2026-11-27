@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T12:10:00Z",
+  "title": "Design System: Spelling Bee",
+  "extensions": {
+    "colorMeta": {
+      "night": { "role": "neutral", "displayName": "Night Stage", "canonical": "#170d22", "tonalRamp": ["#0b0611", "#170d22", "#241433", "#3a2450", "#56406e", "#7a6592", "#a998bd", "#ddd3e8"] },
+      "night-2": { "role": "neutral", "displayName": "Stage Floor", "canonical": "#241433", "tonalRamp": ["#0e0716", "#170d22", "#241433", "#3a2450", "#56406e", "#7a6592", "#a998bd", "#ddd3e8"] },
+      "enamel": { "role": "primary", "displayName": "Marquee Enamel", "canonical": "#c8243f", "tonalRamp": ["#3c0812", "#5e0c1c", "#8e1529", "#c8243f", "#e2475f", "#ec7b8c", "#f5b3bd", "#fbe3e7"] },
+      "enamel-dark": { "role": "primary", "displayName": "Enamel Shadow", "canonical": "#8e1529", "tonalRamp": ["#3c0812", "#5e0c1c", "#8e1529", "#c8243f", "#e2475f", "#ec7b8c", "#f5b3bd", "#fbe3e7"] },
+      "enamel-light": { "role": "primary", "displayName": "Enamel Highlight", "canonical": "#e2475f", "tonalRamp": ["#3c0812", "#5e0c1c", "#8e1529", "#c8243f", "#e2475f", "#ec7b8c", "#f5b3bd", "#fbe3e7"] },
+      "bulb": { "role": "secondary", "displayName": "Bulb Gold", "canonical": "#ffd25a", "tonalRamp": ["#4a3208", "#7a5510", "#b9802a", "#e2a52c", "#ffd25a", "#ffe08a", "#fff3c4", "#fffdf2"] },
+      "bulb-hot": { "role": "secondary", "displayName": "Filament White", "canonical": "#fff3c4", "tonalRamp": ["#4a3208", "#7a5510", "#b9802a", "#e2a52c", "#ffd25a", "#ffe08a", "#fff3c4", "#fffdf2"] },
+      "bulb-off": { "role": "secondary", "displayName": "Dead Bulb", "canonical": "#4a2a3a", "tonalRamp": ["#1a0d14", "#2c1622", "#4a2a3a", "#6a3b4e", "#8a5a6e", "#ab8194", "#cfb0bd", "#efe2e8"] },
+      "pink": { "role": "tertiary", "displayName": "Final-Seconds Pink", "canonical": "#ff4f6d", "tonalRamp": ["#4a0a17", "#7d1328", "#c8243f", "#ff4f6d", "#ff7d93", "#ffa6b5", "#ffc2cd", "#ffeef1"] },
+      "panel": { "role": "neutral", "displayName": "Backlit Panel", "canonical": "#fff4dc", "tonalRamp": ["#4a3d22", "#7a6640", "#a88f5e", "#d4bb88", "#f2dfb6", "#fff4dc", "#fffaf0", "#fffdf8"] },
+      "panel-edge": { "role": "neutral", "displayName": "Panel Edge", "canonical": "#f2dfb6", "tonalRamp": ["#4a3d22", "#7a6640", "#a88f5e", "#d4bb88", "#f2dfb6", "#fff4dc", "#fffaf0", "#fffdf8"] },
+      "ink": { "role": "neutral", "displayName": "Sign Ink", "canonical": "#1b1020", "tonalRamp": ["#0d0810", "#1b1020", "#2e2234", "#4a3d50", "#6b5f70", "#958b99", "#c2bbc5", "#ebe7ec"] },
+      "floor-text": { "role": "neutral", "displayName": "Floor Lavender", "canonical": "#e9d6f2", "tonalRamp": ["#2a1d33", "#4a3a57", "#6e5b7e", "#8f78a2", "#a98fba", "#c8b2d6", "#e9d6f2", "#f8f1fb"] },
+      "floor-dim": { "role": "neutral", "displayName": "Floor Dusk", "canonical": "#a98fba", "tonalRamp": ["#2a1d33", "#4a3a57", "#6e5b7e", "#8f78a2", "#a98fba", "#c8b2d6", "#e9d6f2", "#f8f1fb"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Sign Letters", "purpose": "The word or title slotted into the letter board; size fitted to the panel at runtime." },
+      "headline": { "displayName": "Clock", "purpose": "Countdown numerals and the 'Time!' call only." },
+      "label": { "displayName": "Stage Floor", "purpose": "Uppercase condensed info under the sign (word count)." },
+      "label-quiet": { "displayName": "Stage Floor Hint", "purpose": "Control hints with inline keycaps." }
+    },
+    "shadows": [
+      { "name": "sign-drop", "value": "0 30px 60px -20px rgba(0, 0, 0, 0.7)", "purpose": "Grounds the marquee sign on the stage." },
+      { "name": "panel-recess", "value": "0 0 0 3px #8e1529, 0 4px 14px rgba(0, 0, 0, 0.35) inset", "purpose": "Letter board recessed inside the enamel frame." },
+      { "name": "bulb-lit", "value": "0 0 calc(var(--bulb-size) * 0.6) rgba(255, 210, 90, 0.9), 0 0 calc(var(--bulb-size) * 1.8) rgba(255, 170, 60, 0.45)", "purpose": "Real glow of a lit bulb." },
+      { "name": "bulb-hot", "value": "0 0 calc(var(--bulb-size) * 0.7) rgba(255, 79, 109, 0.95), 0 0 calc(var(--bulb-size) * 2) rgba(255, 79, 109, 0.5)", "purpose": "Pink bulb glow in the final seconds and at time-up." },
+      { "name": "clock-glow", "value": "0 0 18px rgba(255, 200, 80, 0.55)", "purpose": "Lit clock numerals (text-shadow); pink variant 0 0 22px rgba(255, 79, 109, 0.7)." },
+      { "name": "dock-float", "value": "0 0 0 1px rgba(233, 214, 242, 0.12) inset, 0 10px 30px rgba(0, 0, 0, 0.4)", "purpose": "Control dock on the stage floor." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Sign arrival (820ms) and dock show/hide (400ms)." },
+      { "name": "ease-exit", "value": "cubic-bezier(0.55, 0, 0.75, 0.2)", "purpose": "Sign departure (560ms)." },
+      { "name": "letter-drop", "value": "cubic-bezier(0.22, 0.8, 0.3, 1)", "purpose": "Letters swing into the track (640ms, staggered)." },
+      { "name": "power-flicker", "value": "steps(4, end) 360ms / steps(5, end) 700ms", "purpose": "Power-on and time-up brightness flicker." },
+      { "name": "chase-step", "value": "130ms", "purpose": "Idle chase-light step." },
+      { "name": "reduced", "value": "opacity fade 220-260ms", "purpose": "Replaces all transforms under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "640px" },
+      { "name": "touch", "value": "(hover: none)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Marquee Sign",
+      "kind": "custom",
+      "refersTo": "marquee-sign",
+      "description": "Red enamel frame with a bulb ring and recessed backlit letter board; the frame for every slide.",
+      "html": "<div class=\"ds-sign\"><div class=\"ds-panel\"><span class=\"ds-tile\">B</span><span class=\"ds-tile\">E</span><span class=\"ds-tile\">E</span></div><i class=\"ds-bulb on\" style=\"left:22px;top:22px\"></i><i class=\"ds-bulb on\" style=\"left:72px;top:22px\"></i><i class=\"ds-bulb\" style=\"left:122px;top:22px\"></i><i class=\"ds-bulb on\" style=\"left:172px;top:22px\"></i><i class=\"ds-bulb on\" style=\"left:222px;top:22px\"></i><i class=\"ds-bulb on\" style=\"left:272px;top:22px\"></i></div>",
+      "css": ".ds-sign { position: relative; width: 320px; height: 180px; padding: 43px; border-radius: 22px; background: #c8243f; box-shadow: 0 30px 60px -20px rgba(0,0,0,0.7); } .ds-panel { width: 100%; height: 100%; border-radius: 9px; background: radial-gradient(ellipse 80% 90% at 50% 50%, #fffaf0, #fff4dc 55%, #f2dfb6); box-shadow: 0 0 0 3px #8e1529, 0 4px 14px rgba(0,0,0,0.35) inset; display: flex; align-items: center; justify-content: center; gap: 4px; } .ds-tile { font-family: 'Bungee', 'Arial Black', sans-serif; font-size: 52px; line-height: 1; color: #1b1020; } .ds-bulb { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #6a3b4e, #4a2a3a 60%, #2c1622); } .ds-bulb.on { background: radial-gradient(circle at 40% 36%, #fffdf2, #fff3c4 30%, #ffd25a 70%, #e2a52c); box-shadow: 0 0 11px rgba(255,210,90,0.9), 0 0 32px rgba(255,170,60,0.45); }"
+    },
+    {
+      "name": "Bulb",
+      "kind": "custom",
+      "refersTo": "marquee-sign",
+      "description": "One lamp of the countdown ring: off, lit, dim, and hot (final seconds).",
+      "html": "<div class=\"ds-bulbs\"><i class=\"ds-b\"></i><i class=\"ds-b on\"></i><i class=\"ds-b on dim\"></i><i class=\"ds-b on hot\"></i></div>",
+      "css": ".ds-bulbs { display: flex; gap: 24px; padding: 24px; background: #c8243f; border-radius: 12px; } .ds-b { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #6a3b4e, #4a2a3a 60%, #2c1622); box-shadow: 0 1px 0 rgba(255,255,255,0.12) inset, 0 2px 3px rgba(0,0,0,0.45); transition: background 0.25s, box-shadow 0.25s; } .ds-b.on { background: radial-gradient(circle at 40% 36%, #fffdf2, #fff3c4 30%, #ffd25a 70%, #e2a52c); box-shadow: 0 0 11px rgba(255,210,90,0.9), 0 0 32px rgba(255,170,60,0.45); } .ds-b.on.dim { background: radial-gradient(circle at 40% 36%, #fff0c0, #f0c260 50%, #b9802a); box-shadow: 0 0 7px rgba(255,200,90,0.35); } .ds-b.on.hot { background: radial-gradient(circle at 40% 36%, #fff, #ffc2cd 30%, #ff4f6d 72%, #c8243f); box-shadow: 0 0 13px rgba(255,79,109,0.95), 0 0 36px rgba(255,79,109,0.5); }"
+    },
+    {
+      "name": "Timer Button",
+      "kind": "button",
+      "refersTo": "control-button-timer",
+      "description": "Primary control: start, pause, or reset the clock.",
+      "html": "<button class=\"ds-btn-timer\" aria-label=\"Start the clock\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10.5-6.5z\"/></svg></button>",
+      "css": ".ds-btn-timer { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #ffd25a; color: #1b1020; cursor: pointer; transition: background 0.2s, color 0.2s; } .ds-btn-timer svg { width: 24px; height: 24px; fill: currentColor; } .ds-btn-timer:hover { background: #fff3c4; } .ds-btn-timer:focus-visible { outline: 2px solid #ffd25a; outline-offset: 2px; } .ds-btn-timer:disabled { background: rgba(233,214,242,0.08); color: #a98fba; cursor: default; }"
+    },
+    {
+      "name": "Control Button",
+      "kind": "button",
+      "refersTo": "control-button",
+      "description": "Secondary dock control (prev, next, sound, fullscreen).",
+      "html": "<button class=\"ds-btn-ctl\" aria-label=\"Next slide\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-ctl { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #241433; color: #e9d6f2; cursor: pointer; transition: background 0.2s, color 0.2s; } .ds-btn-ctl svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-ctl:hover { background: rgba(233,214,242,0.1); } .ds-btn-ctl:focus-visible { outline: 2px solid #ffd25a; outline-offset: 2px; } .ds-btn-ctl:disabled { opacity: 0.3; cursor: default; }"
+    },
+    {
+      "name": "Control Dock",
+      "kind": "nav",
+      "refersTo": "control-dock",
+      "description": "Fixed bottom-centre pill holding slide and timer controls; hides when idle.",
+      "html": "<nav class=\"ds-dock\" aria-label=\"Slideshow controls\"><button aria-label=\"Previous slide\"><svg viewBox=\"0 0 24 24\"><path d=\"M15 5l-7 7 7 7\"/></svg></button><button class=\"ds-dock-timer\" aria-label=\"Start the clock\"><svg viewBox=\"0 0 24 24\"><path class=\"fill\" d=\"M8 5.5v13l10.5-6.5z\"/></svg></button><button aria-label=\"Next slide\"><svg viewBox=\"0 0 24 24\"><path d=\"M9 5l7 7-7 7\"/></svg></button><span class=\"ds-dock-sep\"></span><button aria-label=\"Toggle fullscreen\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/></svg></button></nav>",
+      "css": ".ds-dock { display: inline-flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(36,20,51,0.85); box-shadow: 0 0 0 1px rgba(233,214,242,0.12) inset, 0 10px 30px rgba(0,0,0,0.4); } .ds-dock button { width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: #e9d6f2; cursor: pointer; transition: background 0.2s; } .ds-dock button:hover { background: rgba(233,214,242,0.1); } .ds-dock button:focus-visible { outline: 2px solid #ffd25a; outline-offset: 2px; } .ds-dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .ds-dock .ds-dock-timer { background: #ffd25a; color: #1b1020; } .ds-dock .ds-dock-timer:hover { background: #fff3c4; } .ds-dock .fill { fill: currentColor; stroke: none; } .ds-dock-sep { width: 1px; height: 24px; background: rgba(233,214,242,0.18); margin: 0 4px; }"
+    },
+    {
+      "name": "Floor Line",
+      "kind": "custom",
+      "refersTo": "floor-line",
+      "description": "Stage-floor info under the sign: word count, clock, and hint with keycap.",
+      "html": "<div class=\"ds-floor\"><span class=\"ds-count\">Word <b>3</b> of 12</span><span class=\"ds-clock\">24</span><span class=\"ds-hint\"><kbd>Space</kbd> pauses</span></div>",
+      "css": ".ds-floor { display: flex; align-items: baseline; gap: 32px; padding: 24px; background: #170d22; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #e9d6f2; font-size: 26px; } .ds-count { color: #a98fba; } .ds-count b { color: #e9d6f2; } .ds-hint { color: #a98fba; font-weight: 500; } .ds-floor kbd { font-family: inherit; display: inline-block; min-width: 1.6em; padding: 0 0.35em; border: 2px solid currentColor; border-radius: 6px; line-height: 1.25; } .ds-clock { font-family: 'Bungee', 'Arial Black', sans-serif; font-size: 48px; letter-spacing: 0.02em; color: #ffd25a; text-shadow: 0 0 18px rgba(255,200,80,0.55); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Clock (hot)",
+      "kind": "custom",
+      "refersTo": "clock-hot",
+      "description": "Clock in the final 5 seconds and at time-up.",
+      "html": "<div class=\"ds-clock-wrap\"><span class=\"ds-clock-hot\">4</span><span class=\"ds-clock-hot\">Time!</span></div>",
+      "css": ".ds-clock-wrap { display: flex; gap: 40px; padding: 24px; background: #170d22; } .ds-clock-hot { font-family: 'Bungee', 'Arial Black', sans-serif; font-size: 48px; letter-spacing: 0.02em; color: #ff4f6d; text-shadow: 0 0 22px rgba(255,79,109,0.7); font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Theatre Marquee",
+    "overview": "The whole product is one physical object on a night stage: a red enamel sign ringed with real bulbs, framing a warm backlit letter board into which black sign letters are slotted. Everything else lives on the stage floor beneath it in small condensed capitals, or in a quiet control dock that fades away when the host stops moving the mouse. Density is minimal by design: one sign, one line of floor text, one dock.\n\nThe world is lit, not decorated. Light comes only from things that would emit it in a real theatre (bulbs, the backlit panel, the lit clock numerals); the night around them stays dark and flat. Motion is mechanical and theatrical: signs swing in on a 3D slide, power on with a stepped flicker, letters drop into the track with a swing, and the bulbs themselves are the countdown.\n\nLegibility from the back of the room governs every size. Display type is fitted to the panel at runtime, not set from a scale.",
+    "keyCharacteristics": [
+      "One marquee sign per slide, filling roughly 92vw by 46 to 56vh.",
+      "Dark aubergine stage, red enamel frame, cream backlit panel, black slotted letters.",
+      "Warm bulb gold is the only lit color at rest; hot pink exists only for the final seconds and time-up.",
+      "Bungee for anything on or lit by the sign; Barlow Condensed uppercase for stage-floor information.",
+      "Stepped, power-flicker motion; full fade fallback under reduced motion."
+    ],
+    "rules": [
+      { "name": "The Pink Is The Alarm Rule", "body": "Final-Seconds Pink appears only when time is nearly or fully gone. Never use it for decoration, emphasis, or branding.", "section": "colors" },
+      { "name": "The Only Lights Glow Rule", "body": "Glow is native to this world, but only on things that emit light: bulbs and the lit clock. Signs, panels, text, and the page carry no halos.", "section": "colors" },
+      { "name": "The Fit The Board Rule", "body": "Sign letters are sized by fitting the longest line into 90% of panel width and 84% of panel height. Never set display type at a fixed size.", "section": "typography" },
+      { "name": "The Floor Stays Small Rule", "body": "Nothing under the sign rivals it: floor text is uppercase condensed and stays at or under 34px.", "section": "typography" },
+      { "name": "The Power State Rule", "body": "A sign that is off is dimmed (brightness 0.35, saturate 0.6), never removed or faded. Powering on is a stepped flicker, not a smooth fade.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep one marquee sign per slide and fit its letters to the board at runtime.",
+      "Do let the bulb ring carry time; the clock numerals only confirm it.",
+      "Do reserve Final-Seconds Pink for the last 5 seconds and time-up.",
+      "Do use stepped brightness flickers (steps(4) to steps(5)) for power changes and the expo-out curve (cubic-bezier(0.16, 1, 0.3, 1)) for arrivals.",
+      "Do swap every motion for a short opacity fade under prefers-reduced-motion, with the bulb ring falling back to chase."
+    ],
+    "donts": [
+      "Don't put glow on anything that is not a light source; the stage and sign carry no halos.",
+      "Don't put a word on flat colour without the sign; the marquee is the frame for every slide.",
+      "Don't set floor text larger than the clock or in Bungee.",
+      "Don't remove unlit bulbs; show them as dark glass."
+    ]
+  }
+}

@@ -150,7 +150,6 @@ body.is-idle { cursor: none; }
   font-size: calc(var(--tile) * 0.92);
   line-height: 1;
   color: var(--ink);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
   transform-origin: 50% 0%;
 }
 .tile.space { width: calc(var(--tile) * 0.45); }
