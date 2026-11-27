@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Presenter · Spelling Bee</title>
+  <meta name="theme-color" content="#170d22">
+  <link rel="preload" href="fonts/Bungee-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/BarlowCondensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="presenter.css">
+  <script src="config.js"></script>
+  <script src="word-notes.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1 class="brand"><span id="gameTitle"></span> <span class="brand-role">Presenter</span></h1>
+    <div class="bar-actions">
+      <span class="link-status" id="linkStatus" data-state="off"><i aria-hidden="true"></i><span>Audience screen not open</span></span>
+      <button type="button" class="btn btn-primary" id="openScreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+        Open audience screen
+      </button>
+      <button type="button" class="btn" id="openSettings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        Game &amp; words
+      </button>
+    </div>
+  </header>
+
+  <main class="desk">
+    <section class="notes" id="notes" aria-live="polite"></section>
+
+    <aside class="side">
+      <figure class="preview">
+        <figcaption>Audience sees</figcaption>
+        <div class="preview-frame" id="previewFrame">
+          <iframe id="preview" src="index.html?preview" title="Audience slide preview" tabindex="-1"></iframe>
+        </div>
+      </figure>
+
+      <div class="spell-card" id="spellCard">
+        <label for="guess" class="spell-label">Contestant&rsquo;s spelling</label>
+        <div class="spell-row">
+          <input id="guess" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type each letter as it&rsquo;s said">
+          <button type="button" class="btn btn-primary" id="submitGuess">Submit</button>
+        </div>
+        <div class="verdict" id="verdict" hidden></div>
+        <p class="keys"><kbd>Enter</kbd> submit &nbsp; <kbd>Esc</kbd> clear &nbsp; <kbd>Space</kbd> clock &nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> slides</p>
+      </div>
+
+      <div class="clock-card" id="clockCard">
+        <div class="clock-read" id="clockRead" role="timer">–</div>
+        <div class="clock-btns">
+          <button type="button" class="btn btn-primary btn-lg" id="timerToggle">
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+            <span>Start clock</span>
+          </button>
+          <button type="button" class="btn btn-lg" id="timerReset">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4v4.5h4.5"/></svg>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="next-up" id="nextUp"></div>
+    </aside>
+  </main>
+
+  <footer class="dock">
+    <button type="button" class="btn btn-lg" id="prev" aria-label="Previous slide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Back
+    </button>
+    <ol class="strip" id="strip" aria-label="Jump to slide"></ol>
+    <button type="button" class="btn btn-primary btn-lg" id="next" aria-label="Next slide">
+      Next <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </footer>
+
+  <!-- Settings -->
+  <dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+    <form method="dialog" id="settingsForm">
+      <header class="sheet-head">
+        <h2 id="settingsTitle">Game &amp; words</h2>
+        <button type="submit" value="cancel" class="btn btn-icon" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <label class="field">
+          <span>Game name</span>
+          <input type="text" name="title" required maxlength="40" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Seconds per word</span>
+            <input type="number" name="secondsPerWord" min="3" max="600" step="1" required>
+          </label>
+          <label class="field check">
+            <input type="checkbox" name="sound">
+            <span>Sound effects (ticks + buzzer)</span>
+          </label>
+        </div>
+        <label class="field grow">
+          <span>Words, one per line <em id="wordCount"></em></span>
+          <textarea name="words" rows="14" spellcheck="false" required></textarea>
+        </label>
+        <p class="fine" id="missingNotes"></p>
+        <p class="fine">Changes are saved in this browser only and go straight to the audience screen. To change the public page for good, use <b>Copy as config.js</b> and paste it over <code>config.js</code> on GitHub.</p>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn btn-quiet" id="resetDefaults">Reset to site defaults</button>
+        <button type="button" class="btn btn-quiet" id="copyConfig">Copy as config.js</button>
+        <button type="submit" value="save" class="btn btn-primary">Save &amp; update screen</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Notes editor -->
+  <dialog class="sheet" id="noteEditor" aria-labelledby="noteTitle">
+    <form method="dialog" id="noteForm">
+      <header class="sheet-head">
+        <h2 id="noteTitle">Notes</h2>
+        <button type="submit" value="cancel" class="btn btn-icon" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="sheet-body">
+        <div class="field-row">
+          <label class="field"><span>Pronunciation (stressed part in CAPS)</span><input type="text" name="say" autocomplete="off"></label>
+          <label class="field"><span>Part of speech</span><input type="text" name="pos" autocomplete="off"></label>
+        </div>
+        <label class="field"><span>Definition</span><textarea name="def" rows="2"></textarea></label>
+        <label class="field"><span>Use it in a sentence</span><textarea name="sentence" rows="2"></textarea></label>
+        <label class="field"><span>Sounds like, one per line as <i>word — meaning</i></span><textarea name="sounds" rows="3" spellcheck="false"></textarea></label>
+        <label class="field"><span>Also accepted spellings, comma separated</span><input type="text" name="alt" autocomplete="off"></label>
+        <p class="fine">Saved in this browser only.</p>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn btn-quiet" id="noteRevert">Restore built-in notes</button>
+        <button type="submit" value="save" class="btn btn-primary">Save notes</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="presenter.js"></script>
+</body>
+</html>

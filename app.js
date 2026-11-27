@@ -1,15 +1,27 @@
 (() => {
   "use strict";
 
-  const cfg = window.SPELLING_BEE || {};
-  const TITLE = String(cfg.title || "Spelling Bee").trim();
-  const WORDS = (cfg.words || []).map((w) => String(w).trim()).filter(Boolean);
-  const SECONDS = Math.max(3, Number(cfg.secondsPerWord) || 30);
+  // Roles: "solo" (the public page on its own), "screen" (the audience window
+  // a presenter opened) and "preview" (the presenter's embedded copy).
+  // Screen and preview follow the presenter over a BroadcastChannel.
+  const params = new URLSearchParams(location.search);
+  const ROLE = params.has("screen") ? "screen" : params.has("preview") ? "preview" : "solo";
+  const FOLLOW = ROLE !== "solo";
+  const channel = FOLLOW && "BroadcastChannel" in window ? new BroadcastChannel("spelling-bee") : null;
+  if (FOLLOW) document.body.classList.add("follow", "role-" + ROLE);
+
   const HOT_SECONDS = 5;
+  let TITLE, WORDS, SECONDS, slides, soundOn;
 
-  document.title = TITLE;
-
-  const slides = [{ type: "title", text: TITLE }, ...WORDS.map((w) => ({ type: "word", text: w }))];
+  function applyConfig(c) {
+    TITLE = String(c.title || "Spelling Bee").trim();
+    WORDS = (c.words || []).map((w) => String(w).trim()).filter(Boolean);
+    SECONDS = Math.max(3, Number(c.secondsPerWord) || 30);
+    soundOn = c.sound !== false;
+    slides = [{ type: "title", text: TITLE }, ...WORDS.map((w) => ({ type: "word", text: w }))];
+    document.title = TITLE;
+  }
+  applyConfig(window.SPELLING_BEE || {});
   const stage = document.getElementById("stage");
   const controls = document.getElementById("controls");
   const timerBtn = controls.querySelector('[data-action="timer"]');
@@ -18,11 +30,12 @@
   const nextBtn = controls.querySelector('[data-action="next"]');
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  let index = clampIndex(parseInt(location.hash.slice(1), 10) || 0);
+  let index = FOLLOW ? 0 : clampIndex(parseInt(location.hash.slice(1), 10) || 0);
   let scene = null; // { el, sign, panel, bulbs[], mode, sweepStart, flashStart, ...dom refs }
   let timer = freshTimer();
-  let soundOn = cfg.sound !== false;
   let busy = false;
+  let pendingGoto = null;   // latest slide request that arrived mid-transition
+  let pendingTimer = [];    // clock actions that arrived mid-transition
   const measure = document.createElement("canvas");
 
   function clampIndex(i) { return Math.min(Math.max(i, 0), slides.length - 1); }
@@ -53,9 +66,12 @@
     o.start(t);
     o.stop(t + dur + 0.05);
   }
-  const tick = () => tone(1250, 0.05, "square", 0.08);
-  const buzzer = () => { tone(138, 0.8, "sawtooth", 0.22); tone(146, 0.8, "sawtooth", 0.18); };
-  const ding = () => { tone(1568, 0.35, "sine", 0.12); tone(2093, 0.45, "sine", 0.08, 0.08); };
+  // Followers can't rely on audio (nobody clicked their window), so they
+  // hand sound effects to the presenter, which plays them.
+  const sfx = (name, play) => () => (FOLLOW ? post({ type: "sfx", name }) : play());
+  const tick = sfx("tick", () => tone(1250, 0.05, "square", 0.08));
+  const buzzer = sfx("buzzer", () => { tone(138, 0.8, "sawtooth", 0.22); tone(146, 0.8, "sawtooth", 0.18); });
+  const ding = sfx("ding", () => { tone(1568, 0.35, "sine", 0.12); tone(2093, 0.45, "sine", 0.08, 0.08); });
 
   // ── Building a scene ─────────────────────────────────────
   function splitTitle(text) {
@@ -81,7 +97,8 @@
     const panel = document.createElement("div");
     panel.className = "panel";
 
-    const lines = slide.type === "title" ? splitTitle(slide.text) : [slide.text];
+    const live = FOLLOW && slide.type === "word"; // letters arrive as the presenter types
+    const lines = slide.type === "title" ? splitTitle(slide.text) : live ? [""] : [slide.text];
     const tiles = [];
     for (const text of lines) {
       const line = document.createElement("div");
@@ -117,7 +134,15 @@
     }
 
     el.append(sign, floor);
-    return { el, sign, panel, bulbsEl: bulbs, bulbs: [], tiles, lines, slide, clock, hint, mode: "off", sweepStart: 0, flashStart: 0, last: [] };
+    const s = { el, sign, panel, bulbsEl: bulbs, bulbs: [], tiles, lines, slide, clock, hint, mode: "off", sweepStart: 0, flashStart: 0, last: [],
+      live, target: slide.text, guess: "", verdict: null, line: panel.querySelector(".line") };
+    if (live) {
+      const caret = document.createElement("span");
+      caret.className = "caret";
+      s.line.appendChild(caret);
+      s.caret = caret;
+    }
+    return s;
   }
 
   function layout(s) {
@@ -148,6 +173,11 @@
     s.last = [];
 
     // Letter tiles: fit the longest line inside the panel.
+    if (s.live) {
+      const shown = s.verdict === "wrong" ? s.target.length : Math.max(s.target.length, s.guess.length);
+      s.lines = ["M".repeat(Math.max(shown, 1))];
+      s.fitted = shown;
+    }
     const pw = s.panel.clientWidth, ph = s.panel.clientHeight;
     const gap = 0.07;
     const units = Math.max(...s.lines.map((l) => [...l].reduce((n, c) => n + (c === " " ? 0.45 : 0.78), 0) + (l.length - 1) * gap));
@@ -200,6 +230,24 @@
         }
         break;
       }
+      case "win": {
+        const t = now - s.flashStart;
+        if (t < 1100) out.fill(Math.floor(t / 110) % 2 === 0 ? "on" : "");
+        else if (t < 2600) { const ph = Math.floor(t / 70); for (let i = 0; i < n; i++) out[i] = (i + ph) % 4 < 2 ? "on" : "on dim"; }
+        else { out.fill("on"); }
+        break;
+      }
+      case "fail": {
+        const t = now - s.flashStart;
+        if (t < 950) {
+          const seg = Math.floor(t / 55);
+          const r = Math.abs(Math.sin(seg * 12.9898) * 43758.5453) % 1; // stable pseudo-random flicker
+          out.fill(r > 0.25 + t / 1400 ? "on dim" : "");
+        } else out.fill("");
+        break;
+      }
+      case "lit": out.fill("on"); break;
+      case "out": out.fill(""); break;
       case "done": {
         const t = now - s.flashStart;
         const flashing = t < 1800;
@@ -240,10 +288,11 @@
       if (sec <= HOT_SECONDS && sec > 0 && timer.lastTick !== sec) { timer.lastTick = sec; tick(); }
       if (rem <= 0) finishTimer(now);
     }
-    const label = timer.state === "done" ? "Time!" : String(Math.ceil(rem / 1000));
+    const label = s.verdict === "right" ? "Correct!" : s.verdict === "wrong" ? "Wrong!" : timer.state === "done" ? "Time!" : String(Math.ceil(rem / 1000));
     if (s.clock.textContent !== label) s.clock.textContent = label;
     s.clock.classList.toggle("hot", timer.state !== "done" && rem <= HOT_SECONDS * 1000 && timer.state !== "idle");
-    s.clock.classList.toggle("done", timer.state === "done");
+    s.clock.classList.toggle("done", s.verdict === "wrong" || (!s.verdict && timer.state === "done"));
+    s.clock.classList.toggle("win", s.verdict === "right");
 
     const hints = {
       idle: '<span class="kbd-only"><kbd>Space</kbd> starts the clock</span><span class="touch-only">Tap play to start</span>',
@@ -266,7 +315,8 @@
   }
 
   function toggleTimer() {
-    if (!scene || scene.slide.type !== "word" || busy) return;
+    if (busy) { pendingTimer.push(toggleTimer); return; }
+    if (!scene || scene.slide.type !== "word" || scene.verdict) return;
     const now = performance.now();
     if (timer.state === "idle" || timer.state === "paused") {
       if (timer.state === "idle") ding();
@@ -280,19 +330,23 @@
       resetTimer();
     }
     syncTimerButton();
+    sendStatus();
   }
 
   function resetTimer() {
-    if (!scene || scene.slide.type !== "word") return;
+    if (busy) { pendingTimer.push(resetTimer); return; }
+    if (!scene || scene.slide.type !== "word" || scene.verdict) return;
     timer = freshTimer();
     scene.mode = "chase";
     scene.panel.getAnimations().forEach((a) => a.cancel());
     syncTimerButton();
+    sendStatus();
   }
 
   function finishTimer(now) {
     timer.state = "done";
     timer.remaining = 0;
+    if (scene.verdict) { syncTimerButton(); sendStatus(); return; }
     scene.mode = "done";
     scene.flashStart = now;
     buzzer();
@@ -307,15 +361,17 @@
       );
     }
     syncTimerButton();
+    sendStatus();
   }
 
   // ── Slide transitions ───────────────────────────────────
-  function show(next, dir) {
+  function show(next, dir, force = false) {
+    if (busy) { pendingGoto = { next, dir, force }; pendingTimer = []; return; }
     next = clampIndex(next);
-    if (busy || (scene && next === index)) return;
+    if (scene && next === index && !force) return;
     busy = true;
     index = next;
-    history.replaceState(null, "", "#" + index);
+    if (!FOLLOW) history.replaceState(null, "", "#" + index);
     timer = freshTimer();
     syncTimerButton();
     prevBtn.disabled = index === 0;
@@ -326,6 +382,7 @@
     stage.appendChild(fresh.el);
     layout(fresh);
     scene = fresh;
+    if (fresh.live) applyWordState(false);
     const reduced = reduceMotion.matches;
 
     if (old) {
@@ -360,6 +417,7 @@
     if (!reduced) fresh.el.querySelector(".floor").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: enterDelay + 500, fill: "backwards" });
 
     enter.finished.then(() => powerOn(fresh, reduced));
+    sendStatus();
   }
 
   function paintOff(s) {
@@ -370,7 +428,8 @@
   function powerOn(s, reduced) {
     if (scene !== s) return;
     s.sign.classList.remove("off");
-    s.mode = reduced ? "chase" : "sweep";
+    const settled = s.verdict === "right" ? "lit" : s.verdict === "wrong" ? "out" : null;
+    s.mode = settled || (reduced ? "chase" : "sweep");
     s.sweepStart = performance.now();
     if (reduced) s.tiles.forEach((t) => (t.style.opacity = ""));
     if (!reduced) {
@@ -392,6 +451,177 @@
       });
     }
     busy = false;
+    if (pendingGoto) {
+      const { next, dir, force } = pendingGoto;
+      pendingGoto = null;
+      show(next, dir, force);
+    } else {
+      const queued = pendingTimer;
+      pendingTimer = [];
+      queued.forEach((fn) => fn());
+    }
+  }
+
+  // ── Live spelling (presenter types, board shows) ────────
+  let wordStates = {};
+  const DROP = [
+    { transform: "translateY(-120%) rotate(-12deg)", opacity: 0 },
+    { transform: "translateY(6%) rotate(4deg)", opacity: 1, offset: 0.6 },
+    { transform: "none", opacity: 1 },
+  ];
+
+  function makeTile(ch) {
+    const t = document.createElement("span");
+    t.className = "tile";
+    t.textContent = ch;
+    return t;
+  }
+
+  function renderLetters(s, text) {
+    s.line.querySelectorAll(".tile").forEach((t) => t.remove());
+    for (const ch of text) s.line.insertBefore(makeTile(ch), s.caret || null);
+  }
+
+  // FLIP the centred line so letters slide instead of jumping when one is added.
+  function flipLine(s, mutate) {
+    const before = s.line.getBoundingClientRect().left;
+    mutate();
+    const dx = before - s.line.getBoundingClientRect().left;
+    if (dx && !reduceMotion.matches) s.line.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+  }
+
+  function setGuess(s, text, animate) {
+    const old = s.guess;
+    if (text === old) return;
+    flipLine(s, () => {
+      s.guess = text;
+      if (Math.max(s.target.length, text.length) !== s.fitted) layout(s);
+      const tiles = [...s.line.querySelectorAll(".tile")];
+      if (animate && text.length === old.length + 1 && text.startsWith(old)) {
+        const t = makeTile(text.at(-1));
+        s.line.insertBefore(t, s.caret);
+        if (!reduceMotion.matches) t.animate(DROP, { duration: 380, easing: "cubic-bezier(0.22, 0.8, 0.3, 1)" });
+      } else if (animate && old.length === text.length + 1 && old.startsWith(text)) {
+        const t = tiles.at(-1);
+        t.remove();
+      } else {
+        renderLetters(s, text);
+      }
+    });
+  }
+
+  function settle(s, verdict) {
+    s.verdict = verdict;
+    s.sign.classList.toggle("is-right", verdict === "right");
+    s.sign.classList.toggle("is-wrong", verdict === "wrong");
+    if (timer.state === "running") { timer.remaining = currentRemaining(performance.now()); timer.state = "paused"; }
+    syncTimerButton();
+    sendStatus();
+  }
+
+  function judge(s, verdict) {
+    settle(s, verdict);
+    s.flashStart = performance.now();
+    const reduced = reduceMotion.matches;
+    const tiles = [...s.line.querySelectorAll(".tile")];
+    if (verdict === "right") {
+      s.mode = reduced ? "lit" : "win";
+      if (!reduced) tiles.forEach((t, k) => t.animate(
+        [{ transform: "none" }, { transform: "translateY(-22%) scale(1.06)" }, { transform: "none" }],
+        { duration: 420, delay: k * 55, easing: "cubic-bezier(0.3, 0.7, 0.4, 1)", iterations: 2 }));
+      return;
+    }
+    // Wrong: lights flicker out, letters go red and fall, then the right spelling drops in.
+    s.mode = reduced ? "out" : "fail";
+    tiles.forEach((t) => t.classList.add("wrong"));
+    const ph = s.panel.clientHeight;
+    const falls = reduced ? [] : tiles.map((t, k) => t.animate(
+      [{ transform: "none", opacity: 1 },
+       { transform: `translateY(${ph}px) rotate(${(k % 2 ? 1 : -1) * (18 + ((k * 37) % 30))}deg)`, opacity: 0 }],
+      { duration: 700, delay: 650 + k * 45, easing: "cubic-bezier(0.5, 0, 0.9, 0.4)", fill: "forwards" }).finished);
+    Promise.all(falls).then(() => {
+      if (scene !== s || s.verdict !== "wrong") return;
+      flipLine(s, () => {
+        layout(s);
+        renderLetters(s, s.target);
+      });
+      if (!reduced) [...s.line.querySelectorAll(".tile")].forEach((t, k) => t.animate(
+        [{ transform: "translateY(-130%) rotate(-16deg)", opacity: 0 },
+         { transform: "translateY(7%) rotate(5deg)", opacity: 1, offset: 0.55 },
+         { transform: "translateY(-3%) rotate(-2deg)", offset: 0.78 },
+         { transform: "none", opacity: 1 }],
+        { duration: 640, delay: 150 + k * Math.max(40, 420 / s.target.length), easing: "cubic-bezier(0.22, 0.8, 0.3, 1)", fill: "backwards" }));
+    });
+  }
+
+  function applyWordState(animate) {
+    const s = scene;
+    if (!s || !s.live) return;
+    const st = wordStates[index] || { guess: "", verdict: null };
+    const guess = st.guess || "";
+    const retry = !!s.verdict && !st.verdict;
+    if (!animate || retry) {
+      // Draw the settled state with no theatrics (arriving on a slide, or a retry).
+      s.verdict = null;
+      s.sign.classList.remove("is-right", "is-wrong");
+      s.guess = guess;
+      if (st.verdict) settle(s, st.verdict);
+      layout(s);
+      renderLetters(s, st.verdict === "wrong" ? s.target : guess);
+      if (st.verdict === "right") s.mode = "lit";
+      else if (st.verdict === "wrong") s.mode = "out";
+      else if (retry) { timer = freshTimer(); s.mode = "chase"; syncTimerButton(); sendStatus(); }
+      return;
+    }
+    setGuess(s, guess, true);
+    if (st.verdict && !s.verdict) judge(s, st.verdict);
+  }
+
+  // ── Presenter link (screen + preview roles) ─────────────
+  let lastConfig = null;
+  function post(msg) { if (channel) channel.postMessage({ ...msg, role: ROLE }); }
+
+  function sendStatus() {
+    if (!FOLLOW) return;
+    post({
+      type: "status",
+      index,
+      timer: { state: timer.state, remaining: Math.round(currentRemaining(performance.now())), total: SECONDS * 1000 },
+    });
+  }
+
+  if (channel) {
+    channel.onmessage = ({ data: m }) => {
+      if (!m || m.role === "screen" || m.role === "preview") return; // ignore other followers
+      if (m.type === "config") {
+        const json = JSON.stringify(m.config);
+        if (json !== lastConfig) {
+          const first = lastConfig === null;
+          lastConfig = json;
+          applyConfig(m.config);
+          wordStates = {};
+          if (!first || (m.index ?? 0) !== index) { show(m.index ?? index, 1, true); return; }
+          if (scene) show(index, 1, true);
+        } else if ((m.index ?? index) !== index) {
+          show(m.index, m.index > index ? 1 : -1);
+        }
+      } else if (m.type === "goto") {
+        show(m.index, m.dir || (m.index >= index ? 1 : -1));
+      } else if (m.type === "wordstates") {
+        wordStates = m.map || {};
+        applyWordState(false);
+      } else if (m.type === "word") {
+        wordStates[m.index] = { guess: m.guess, verdict: m.verdict };
+        if (m.index === index) applyWordState(true);
+      } else if (m.type === "timer") {
+        if (m.action === "toggle") toggleTimer();
+        else if (m.action === "reset") resetTimer();
+      }
+    };
+    post({ type: "hello" });
+    setInterval(() => post({ type: "heartbeat" }), 1000);
+    setInterval(() => timer.state === "running" && sendStatus(), 200);
+    window.addEventListener("pagehide", () => post({ type: "bye" }));
   }
 
   // ── Input ───────────────────────────────────────────────
@@ -400,6 +630,13 @@
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
+    if (FOLLOW) {
+      // The presenter is in charge: forward keys to it.
+      if (k === "F11") return;
+      e.preventDefault();
+      post({ type: "remote", action: "key", key: k });
+      return;
+    }
     if (["ArrowRight", "PageDown", "Enter", "n", "N"].includes(k)) { e.preventDefault(); go(1); }
     else if (["ArrowLeft", "PageUp", "Backspace", "p", "P"].includes(k)) { e.preventDefault(); go(-1); }
     else if (k === " " || k === "k" || k === "K") {
@@ -452,7 +689,18 @@
   ["mousemove", "pointerdown", "touchstart"].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
   wake();
 
+  if (ROLE === "screen") {
+    document.addEventListener("dblclick", toggleFullscreen);
+    const tip = document.createElement("div");
+    tip.className = "screen-tip";
+    tip.textContent = "Double-click for fullscreen";
+    document.body.appendChild(tip);
+    setTimeout(() => { tip.style.opacity = "0"; }, 5000);
+    setTimeout(() => tip.remove(), 6000);
+  }
+
   window.addEventListener("hashchange", () => {
+    if (FOLLOW) return;
     const i = clampIndex(parseInt(location.hash.slice(1), 10) || 0);
     if (i !== index) show(i, i > index ? 1 : -1);
   });
