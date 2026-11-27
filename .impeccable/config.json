@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-27T22:56:09.002Z",
         "reason": "agent decided: the only remaining glow is the lit marquee bulbs (the chosen Marquee Lights world); decorative page and sign halos were removed"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "presenter.html"
+        ],
+        "createdAt": "2026-11-27T23:28:52.392Z",
+        "reason": "agent decided: the flagged <dialog class=sheet> has padding 0 by design; its header/body/footer each carry 16-24px padding, verified in p-settings.png"
       }
     ]
   }
