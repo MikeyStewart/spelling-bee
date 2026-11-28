@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-11-27T23:28:52.392Z",
         "reason": "agent decided: the flagged <dialog class=sheet> has padding 0 by design; its header/body/footer each carry 16-24px padding, verified in p-settings.png"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-28T01:18:00.339Z",
+        "reason": "agent decided: remaining radial-gradients are the hard-edged valance swag shapes and the backlit letter-board panel (light source of the marquee), not a decorative glow on the page; page halos were removed earlier"
       }
     ]
   }
