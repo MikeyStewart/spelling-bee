@@ -36,6 +36,8 @@
   let timer = freshTimer();
   let busy = false;
   let titleRevealed = false; // the title sign stays dark until the host clicks
+  let curtainsOpen = !FOLLOW && index > 0; // a deep link past the title skips the curtains
+  let curtainEl = null;
   let pendingGoto = null;   // latest slide request that arrived mid-transition
   let pendingTimer = [];    // clock actions that arrived mid-transition
   const measure = document.createElement("canvas");
@@ -139,12 +141,6 @@
     el.append(sign, floor);
     const s = { el, sign, panel, bulbsEl: bulbs, bulbs: [], tiles, lines, slide, clock, hint, mode: "off", sweepStart: 0, flashStart: 0, last: [],
       live, target: slide.text, guess: "", verdict: null, line: panel.querySelector(".line") };
-    if (live) {
-      const caret = document.createElement("span");
-      caret.className = "caret";
-      s.line.appendChild(caret);
-      s.caret = caret;
-    }
     return s;
   }
 
@@ -443,6 +439,54 @@
     releaseBusy();
   }
 
+  // ── Curtains (pre-show) ─────────────────────────────────
+  function buildCurtains() {
+    if (curtainEl || curtainsOpen) return;
+    curtainEl = document.createElement("div");
+    curtainEl.className = "curtains";
+    curtainEl.setAttribute("role", "img");
+    curtainEl.setAttribute("aria-label", "Closed stage curtains. Game starting soon.");
+    curtainEl.innerHTML =
+      '<div class="curtain left"></div><div class="curtain right"></div><div class="valance"></div>' +
+      '<p class="soon">Game starting<br>soon<span class="dots"><i>.</i><i>.</i><i>.</i></span></p>';
+    document.body.appendChild(curtainEl);
+    curtainEl.addEventListener("click", () => { if (!FOLLOW) { ctx(); openCurtains(); } });
+  }
+
+  function openCurtains(instant = false) {
+    if (curtainsOpen) return;
+    curtainsOpen = true;
+    post({ type: "curtainsOpened" });
+    const el = curtainEl;
+    curtainEl = null;
+    if (!el) return;
+    if (instant || reduceMotion.matches) {
+      const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: instant ? 0 : 500, fill: "forwards" });
+      fade.finished.then(() => el.remove());
+      if (!instant) setTimeout(revealTitle, 400);
+      return;
+    }
+    el.classList.add("opening");
+    const ease = "cubic-bezier(0.65, 0, 0.35, 1)";
+    el.querySelector(".soon").animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }], { duration: 350, fill: "forwards" });
+    el.querySelector(".left").animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0.14)" }], { duration: 1900, delay: 150, easing: ease, fill: "forwards" });
+    const last = el.querySelector(".right").animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0.14)" }], { duration: 1900, delay: 150, easing: ease, fill: "forwards" });
+    el.querySelector(".valance").animate([{ transform: "none" }, { transform: "translateY(-105%)" }], { duration: 900, delay: 1500, easing: ease, fill: "forwards" });
+    // Gathered curtains slide offstage at the end.
+    last.finished.then(() => {
+      el.querySelectorAll(".curtain").forEach((c, k) => c.animate(
+        [{ transform: "scaleX(0.14)" }, { transform: `scaleX(0.14) translateX(${k ? 110 : -110}%)` }],
+        { duration: 700, easing: ease, fill: "forwards" }));
+      setTimeout(() => el.remove(), 900);
+    });
+    setTimeout(revealTitle, 1500);
+  }
+
+  function closeCurtains() {
+    curtainsOpen = false;
+    buildCurtains();
+  }
+
   function revealTitle() {
     if (titleRevealed) return;
     titleRevealed = true;
@@ -514,7 +558,7 @@
 
   function renderLetters(s, text) {
     s.line.querySelectorAll(".tile").forEach((t) => t.remove());
-    for (const ch of text) s.line.insertBefore(makeTile(ch), s.caret || null);
+    for (const ch of text) s.line.appendChild(makeTile(ch));
   }
 
   // FLIP the centred line so letters slide instead of jumping when one is added.
@@ -534,7 +578,7 @@
       const tiles = [...s.line.querySelectorAll(".tile")];
       if (animate && text.length === old.length + 1 && text.startsWith(old)) {
         const t = makeTile(text.at(-1));
-        s.line.insertBefore(t, s.caret);
+        s.line.appendChild(t);
         if (!reduceMotion.matches) t.animate(DROP, { duration: 380, easing: "cubic-bezier(0.22, 0.8, 0.3, 1)" });
       } else if (animate && old.length === text.length + 1 && old.startsWith(text)) {
         const t = tiles.at(-1);
@@ -636,6 +680,7 @@
           applyConfig(m.config);
           wordStates = {};
           if (m.titleRevealed) titleRevealed = true;
+          if (m.curtainsOpen) openCurtains(true);
           if (!first || (m.index ?? 0) !== index) { show(m.index ?? index, 1, true); return; }
           if (scene) show(index, 1, true);
           if (m.titleRevealed) revealTitle();
@@ -647,7 +692,10 @@
       } else if (m.type === "reset") {
         wordStates = {};
         titleRevealed = false;
+        closeCurtains();
         show(0, -1, true);
+      } else if (m.type === "curtains") {
+        openCurtains(!!m.instant);
       } else if (m.type === "reveal") {
         revealTitle();
       } else if (m.type === "wordstates") {
@@ -670,11 +718,12 @@
   // ── Input ───────────────────────────────────────────────
   const go = (d) => {
     ctx();
+    if (d > 0 && index === 0 && !curtainsOpen) { openCurtains(); return; }
     if (d > 0 && index === 0 && !titleRevealed) { revealTitle(); return; }
     show(index + d, d);
   };
   stage.addEventListener("click", () => {
-    if (!FOLLOW && index === 0 && !titleRevealed) { ctx(); revealTitle(); }
+    if (!FOLLOW && index === 0 && curtainsOpen && !titleRevealed) { ctx(); revealTitle(); }
   });
 
   document.addEventListener("keydown", (e) => {
@@ -751,6 +800,7 @@
 
   window.addEventListener("hashchange", () => {
     if (FOLLOW) return;
+    openCurtains(true);
     const i = clampIndex(parseInt(location.hash.slice(1), 10) || 0);
     if (i !== index) show(i, i > index ? 1 : -1);
   });
@@ -762,6 +812,7 @@
   });
 
   soundBtn.classList.toggle("muted", !soundOn);
+  buildCurtains();
   document.fonts.ready.then(() => {
     show(index, 1);
     requestAnimationFrame(paint);

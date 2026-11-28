@@ -277,18 +277,57 @@ body.role-screen.is-idle { cursor: none; }
 .tile { transition: color 0.18s; }
 .tile.wrong { color: var(--pink); }
 .sign.is-wrong .panel { filter: brightness(0.92); }
-.caret {
-  width: calc(var(--tile) * 0.5);
-  height: calc(var(--tile) * 0.08);
-  margin-top: calc(var(--tile) * 0.62);
-  border-radius: 99px;
-  background: var(--ink);
-  opacity: 0.35;
-  animation: caret-blink 1.1s steps(2, start) infinite;
-}
-.sign.is-right .caret, .sign.is-wrong .caret { display: none; }
-@keyframes caret-blink { to { visibility: hidden; } }
 .clock.win { color: var(--bulb); }
-@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 .controls button[hidden] { display: none; }
 .clock:empty { display: none; }
+
+/* ── Curtains (pre-show) ─────────────────────────────── */
+.curtains {
+  position: fixed; inset: 0; z-index: 5;
+  display: grid; place-items: center;
+  overflow: hidden; cursor: pointer;
+}
+body.follow .curtains { cursor: default; }
+.curtain {
+  position: absolute; top: 0; bottom: 0; width: 50.5%;
+  /* velvet: deep folds, light catching each crest, darker toward the floor */
+  background:
+    linear-gradient(180deg, rgba(20, 0, 6, 0.55), transparent 22%, transparent 70%, rgba(20, 0, 6, 0.55)),
+    repeating-linear-gradient(90deg,
+      #5e0614 0, #8f0f22 1.6vw, #c21f36 3.1vw, #e03a4f 3.6vw, #b5182f 4.4vw, #7a0b1c 6vw, #5e0614 6.6vw);
+  box-shadow: inset 0 0 6vw rgba(20, 0, 6, 0.6);
+  will-change: transform;
+}
+.curtain.left { left: 0; transform-origin: 0 50%; }
+.curtain.right { right: 0; transform-origin: 100% 50%; }
+.curtain.left::after, .curtain.right::after {
+  /* the overlap where the two curtains meet */
+  content: ""; position: absolute; top: 0; bottom: 0; width: 2.5vw;
+  background: linear-gradient(90deg, rgba(20, 0, 6, 0.45), transparent);
+}
+.curtain.left::after { right: 0; transform: scaleX(-1); }
+.curtain.right::after { left: 0; }
+.valance {
+  position: absolute; top: 0; left: 0; right: 0; height: 13vh;
+  /* a pelmet band with hanging swags, each edged in gold */
+  background:
+    linear-gradient(180deg, #3f030d, #8f0f22 70%, #7a0b1c) top / 100% 8vh no-repeat,
+    linear-gradient(#d9a43a, #d9a43a) 0 8vh / 100% max(3px, 0.45vh) no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 0, #7a0b1c 0 90%, transparent 91%) 0 8vh / 8vw 4.6vh repeat-x,
+    radial-gradient(ellipse 50% 100% at 50% 0, #d9a43a 0 96%, transparent 97%) 0 8vh / 8vw 5vh repeat-x;
+  filter: drop-shadow(0 1.2vh 1.4vh rgba(10, 0, 4, 0.5));
+}
+.soon {
+  position: relative; z-index: 1; margin: 0; padding: 0 16px;
+  font: 400 clamp(40px, 7.4vw, 132px)/1.08 var(--display);
+  letter-spacing: 0.02em; text-align: center; text-wrap: balance;
+  color: var(--bulb);
+  text-shadow: 0 0.06em 0.3em rgba(20, 0, 6, 0.7), 0 0 0.6em rgba(255, 190, 80, 0.35);
+}
+.dots i { font-style: normal; animation: dot 1.4s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 1; } 30% { opacity: 0.2; } }
+.screen-tip { z-index: 6; }
+.controls { z-index: 10; }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }

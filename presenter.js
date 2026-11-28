@@ -60,8 +60,16 @@
   const screenLive = () => performance.now() - lastSeen.screen < 2600;
   const source = () => (screenLive() ? "screen" : "preview");
 
-  // Not saved: every fresh run of the page starts with the title sign dark.
+  // Not saved: every fresh run of the page starts with the curtains closed and the title sign dark.
   let titleRevealed = false;
+  let curtainsOpen = false;
+  function openCurtains(instant = false) {
+    if (curtainsOpen) return;
+    curtainsOpen = true;
+    titleRevealed = true; // the sign lights itself as the curtains part
+    post({ type: "curtains", instant });
+    render();
+  }
   function revealTitle() {
     if (titleRevealed) return;
     titleRevealed = true;
@@ -70,7 +78,8 @@
   }
   // "Next" on a dark title lights it up first; the following press moves on.
   function advance() {
-    if (state.index === 0 && !titleRevealed) revealTitle();
+    if (state.index === 0 && !curtainsOpen) openCurtains();
+    else if (state.index === 0 && !titleRevealed) revealTitle();
     else goto(state.index + 1);
   }
 
@@ -94,14 +103,15 @@
     state.results = {};
     state.index = 0;
     titleRevealed = false;
+    curtainsOpen = false;
     save();
     post({ type: "reset" });
     render();
-    toast("Game reset. All guesses cleared, and you're back at the dark title sign.");
+    toast("Game reset. All guesses cleared, and the curtains are closed again.");
   });
 
   function sendConfig() {
-    post({ type: "config", config: state.config, index: state.index, titleRevealed });
+    post({ type: "config", config: state.config, index: state.index, titleRevealed, curtainsOpen });
     post({ type: "wordstates", map: state.results });
   }
 
@@ -166,6 +176,7 @@
   function goto(i) {
     i = clamp(i);
     if (i === state.index) return;
+    if (!curtainsOpen) openCurtains(true);
     const dir = i > state.index ? 1 : -1;
     state.index = i;
     save();
@@ -266,9 +277,9 @@
     document.title = `Presenter · ${state.config.title}`;
     $("prev").disabled = i === 0;
     $("next").disabled = i === ws.length;
-    const nextLabel = i === 0 && !titleRevealed ? "Reveal" : "Next";
+    const nextLabel = i === 0 && !curtainsOpen ? "Open curtains" : i === 0 && !titleRevealed ? "Reveal" : "Next";
     $("next").firstChild.textContent = nextLabel + " ";
-    $("next").setAttribute("aria-label", i === 0 && !titleRevealed ? "Reveal the title" : "Next slide");
+    $("next").setAttribute("aria-label", nextLabel === "Next" ? "Next slide" : nextLabel);
     timerToggle.disabled = timerReset.disabled = i === 0 || !!result().verdict;
     $("clockCard").hidden = !timerOn();
     document.querySelectorAll(".key-clock").forEach((el) => (el.hidden = !timerOn()));
@@ -289,8 +300,11 @@
     const secs = state.config.secondsPerWord;
     notesEl.innerHTML = `
       <div class="notes-top">
-        <span class="slide-no">Title slide · ${titleRevealed ? "revealed" : "sign is dark"}</span>
-        ${titleRevealed ? "" : `<button type="button" class="btn btn-primary" id="revealBtn">
+        <span class="slide-no">Title slide · ${!curtainsOpen ? "curtains closed" : titleRevealed ? "revealed" : "sign is dark"}</span>
+        ${!curtainsOpen ? `<button type="button" class="btn btn-primary" id="curtainBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M5 4v16M19 4v16M5 4c0 6 3 9 5 16M19 4c0 6-3 9-5 16"/></svg>
+          Open curtains</button>`
+        : titleRevealed ? "" : `<button type="button" class="btn btn-primary" id="revealBtn">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
           Reveal title</button>`}
       </div>
@@ -306,9 +320,12 @@
         </ol>
         <p>${titleRevealed
           ? `${ws.length} words tonight. Press <kbd>&rarr;</kbd> or <b>Next</b> to bring up the first word.`
-          : `The audience sees a dark sign. Press <kbd>&rarr;</kbd> or <b>Reveal</b> to light it up with the game name.`}</p>
+          : !curtainsOpen
+            ? `The audience sees closed curtains and “Game starting soon…”. Press <kbd>&rarr;</kbd> or <b>Open curtains</b> to raise them; the title lights up as they part.`
+            : `The audience sees a dark sign. Press <kbd>&rarr;</kbd> or <b>Reveal</b> to light it up with the game name.`}</p>
       </div>`;
     $("revealBtn")?.addEventListener("click", revealTitle);
+    $("curtainBtn")?.addEventListener("click", () => openCurtains());
   }
 
   function renderWord(word, n, total) {
