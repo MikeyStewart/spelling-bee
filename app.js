@@ -11,12 +11,13 @@
   if (FOLLOW) document.body.classList.add("follow", "role-" + ROLE);
 
   const HOT_SECONDS = 5;
-  let TITLE, WORDS, SECONDS, slides, soundOn;
+  let TITLE, WORDS, SECONDS, TIMER_ON, slides, soundOn;
 
   function applyConfig(c) {
     TITLE = String(c.title || "Spelling Bee").trim();
     WORDS = (c.words || []).map((w) => String(w).trim()).filter(Boolean);
     SECONDS = Math.max(3, Number(c.secondsPerWord) || 30);
+    TIMER_ON = c.timer !== false;
     soundOn = c.sound !== false;
     slides = [{ type: "title", text: TITLE }, ...WORDS.map((w) => ({ type: "word", text: w }))];
     document.title = TITLE;
@@ -290,26 +291,29 @@
       if (sec <= HOT_SECONDS && sec > 0 && timer.lastTick !== sec) { timer.lastTick = sec; tick(); }
       if (rem <= 0) finishTimer(now);
     }
-    const label = s.verdict === "right" ? "Correct!" : s.verdict === "wrong" ? "Wrong!" : timer.state === "done" ? "Time!" : String(Math.ceil(rem / 1000));
+    const label = s.verdict === "right" ? "Correct!" : s.verdict === "wrong" ? "Wrong!" : !TIMER_ON ? "" : timer.state === "done" ? "Time!" : String(Math.ceil(rem / 1000));
     if (s.clock.textContent !== label) s.clock.textContent = label;
     s.clock.classList.toggle("hot", timer.state !== "done" && rem <= HOT_SECONDS * 1000 && timer.state !== "idle");
     s.clock.classList.toggle("done", s.verdict === "wrong" || (!s.verdict && timer.state === "done"));
     s.clock.classList.toggle("win", s.verdict === "right");
 
     const hints = {
-      idle: '<span class="kbd-only"><kbd>Space</kbd> starts the clock</span><span class="touch-only">Tap play to start</span>',
+      idle: TIMER_ON
+        ? '<span class="kbd-only"><kbd>Space</kbd> starts the clock</span><span class="touch-only">Tap play to start</span>'
+        : '<span class="kbd-only"><kbd aria-label="right arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></kbd> next word</span><span class="touch-only">Tap next for the next word</span>',
       running: '<span class="kbd-only"><kbd>Space</kbd> pauses</span><span class="touch-only">Tap to pause</span>',
       paused: '<span class="kbd-only">Paused &middot; <kbd>Space</kbd> resumes</span><span class="touch-only">Paused</span>',
       done: '<span class="kbd-only"><kbd>R</kbd> resets &middot; <kbd aria-label="right arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></kbd> next word</span><span class="touch-only">Time&rsquo;s up</span>',
     };
-    if (s.hint.dataset.state !== timer.state) {
-      s.hint.dataset.state = timer.state;
+    if (s.hint.dataset.state !== timer.state + TIMER_ON) {
+      s.hint.dataset.state = timer.state + TIMER_ON;
       s.hint.innerHTML = hints[timer.state];
     }
   }
 
   function syncTimerButton() {
     const isWord = slides[index].type === "word";
+    timerBtn.hidden = !TIMER_ON;
     timerBtn.disabled = !isWord;
     timerBtn.dataset.state = timer.state;
     timerBtn.setAttribute("aria-label",
@@ -318,7 +322,7 @@
 
   function toggleTimer() {
     if (busy) { pendingTimer.push(toggleTimer); return; }
-    if (!scene || scene.slide.type !== "word" || scene.verdict) return;
+    if (!TIMER_ON || !scene || scene.slide.type !== "word" || scene.verdict) return;
     const now = performance.now();
     if (timer.state === "idle" || timer.state === "paused") {
       if (timer.state === "idle") ding();

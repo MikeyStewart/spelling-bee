@@ -9,6 +9,7 @@ Edit **`config.js`** — it's the only file you need to touch:
 ```js
 window.SPELLING_BEE = {
   title: "Thankspelling Givingbee",   // game name on the title slide
+  timer: true,              // false = no countdown clock
   secondsPerWord: 30,       // countdown length
   sound: true,              // ticks in the last 5s + buzzer at zero
   words: ["rhythm", "liaison", "pharaoh"],  // one slide per word
@@ -46,5 +47,5 @@ Open **https://mikeystewart.github.io/spelling-bee/presenter.html** on your lapt
 
 **Reset game** (click twice to confirm) clears every guess and returns to the dark title sign.
 
-**Game & words** lets you change the title, timer, sound and word list, and **Shuffle order** randomises the words. Changes are saved in that browser only. To make them permanent, use **Copy as config.js** and paste it over `config.js` on GitHub.
+**Game & words** lets you change the title, turn the countdown timer on or off, set its length, toggle sound and edit the word list, and **Shuffle order** randomises the words. Changes are saved in that browser only. To make them permanent, use **Copy as config.js** and paste it over `config.js` on GitHub.
 Presenter notes for each word live in `word-notes.js`, and you can also edit them per word on the presenter page.

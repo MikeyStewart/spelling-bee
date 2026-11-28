@@ -7,6 +7,7 @@
     return {
       title: String(c.title || "Spelling Bee"),
       secondsPerWord: Number(c.secondsPerWord) || 30,
+      timer: c.timer !== false,
       sound: c.sound !== false,
       words: (c.words || []).map(String),
     };
@@ -212,8 +213,10 @@
   guessEl.addEventListener("input", () => setGuess(guessEl.value));
   $("submitGuess").addEventListener("click", submitGuess);
   verdictEl.addEventListener("click", (e) => { if (e.target.closest("#retry")) retry(); });
+  const timerOn = () => state.config.timer !== false;
   function timer(action) {
     if (state.index === 0) { if (action === "toggle") advance(); return; }
+    if (!timerOn()) return;
     post({ type: "timer", action });
   }
   // One keyboard map for this page and for keys forwarded from the audience screen.
@@ -267,6 +270,8 @@
     $("next").firstChild.textContent = nextLabel + " ";
     $("next").setAttribute("aria-label", i === 0 && !titleRevealed ? "Reveal the title" : "Next slide");
     timerToggle.disabled = timerReset.disabled = i === 0 || !!result().verdict;
+    $("clockCard").hidden = !timerOn();
+    document.querySelectorAll(".key-clock").forEach((el) => (el.hidden = !timerOn()));
 
     if (i === 0) renderTitle(ws);
     else renderWord(ws[i - 1], i, ws.length);
@@ -296,7 +301,7 @@
         <ol>
           <li>I'll say each word, then give a definition and use it in a sentence.</li>
           <li>You can ask me to repeat the word, define it, or use it in a sentence again.</li>
-          <li>Once the clock starts you have ${secs} seconds to spell it out loud.</li>
+          ${timerOn() ? `<li>Once the clock starts you have ${secs} seconds to spell it out loud.</li>` : ""}
           <li>Once you've said a letter, you can't take it back.</li>
         </ol>
         <p>${titleRevealed
@@ -407,6 +412,8 @@
   function fillSettings(c) {
     form.title.value = c.title;
     form.secondsPerWord.value = c.secondsPerWord;
+    form.timer.checked = c.timer !== false;
+    form.secondsPerWord.disabled = !form.timer.checked;
     form.sound.checked = c.sound;
     form.words.value = c.words.join("\n");
     countWords();
@@ -420,6 +427,7 @@
       : "";
   }
   form.words.addEventListener("input", countWords);
+  form.timer.addEventListener("change", () => { form.secondsPerWord.disabled = !form.timer.checked; });
   $("shuffleWords").addEventListener("click", () => {
     const ws = form.words.value.split("\n").map((w) => w.trim()).filter(Boolean);
     for (let i = ws.length - 1; i > 0; i--) {
@@ -442,6 +450,7 @@
     state.config = {
       title: form.title.value.trim(),
       secondsPerWord: Math.max(3, Math.round(Number(form.secondsPerWord.value) || 30)),
+      timer: form.timer.checked,
       sound: form.sound.checked,
       words: ws,
     };
@@ -464,6 +473,7 @@
     const c = {
       title: form.title.value.trim(),
       secondsPerWord: Math.max(3, Math.round(Number(form.secondsPerWord.value) || 30)),
+      timer: form.timer.checked,
       sound: form.sound.checked,
       words: form.words.value.split("\n").map((w) => w.trim()).filter(Boolean),
     };
@@ -474,6 +484,7 @@
  */
 window.SPELLING_BEE = {
   title: ${JSON.stringify(c.title)},
+  timer: ${c.timer},
   secondsPerWord: ${c.secondsPerWord},
   sound: ${c.sound},
   words: [

@@ -290,3 +290,5 @@ body.role-screen.is-idle { cursor: none; }
 @keyframes caret-blink { to { visibility: hidden; } }
 .clock.win { color: var(--bulb); }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+.controls button[hidden] { display: none; }
+.clock:empty { display: none; }

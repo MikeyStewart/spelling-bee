@@ -50,7 +50,7 @@
           <button type="button" class="btn btn-primary" id="submitGuess">Submit</button>
         </div>
         <div class="verdict" id="verdict" hidden></div>
-        <p class="keys"><kbd>Enter</kbd> submit &nbsp; <kbd>Esc</kbd> clear &nbsp; <kbd>Space</kbd> clock &nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> slides</p>
+        <p class="keys"><kbd>Enter</kbd> submit &nbsp; <kbd>Esc</kbd> clear &nbsp; <span class="key-clock"><kbd>Space</kbd> clock &nbsp;</span> <kbd>&larr;</kbd><kbd>&rarr;</kbd> slides</p>
       </div>
 
       <div class="clock-card" id="clockCard">
@@ -95,15 +95,19 @@
           <input type="text" name="title" required maxlength="40" autocomplete="off">
         </label>
         <div class="field-row">
+          <label class="field check">
+            <input type="checkbox" name="timer">
+            <span>Countdown timer</span>
+          </label>
           <label class="field">
             <span>Seconds per word</span>
             <input type="number" name="secondsPerWord" min="3" max="600" step="1" required>
           </label>
-          <label class="field check">
-            <input type="checkbox" name="sound">
-            <span>Sound effects (ticks + buzzer)</span>
-          </label>
         </div>
+        <label class="field check">
+          <input type="checkbox" name="sound">
+          <span>Sound effects (ticks, buzzer, fanfare)</span>
+        </label>
         <label class="field grow">
           <span>Words, one per line <em id="wordCount"></em></span>
           <textarea name="words" rows="14" spellcheck="false" required></textarea>
